@@ -392,9 +392,29 @@ void PeterMaierEditor::timerCallback()      /* also when the window moves to a s
     if (std::abs(at - nearBefore) < 1e-4 || nearBefore <= 0) panel.fit(at);
     nearBefore = at; startTimer(150);
 }
-void PeterMaierEditor::resized()
-        kinOverlay.setBounds(juce::roundToInt((float)getWidth() * 0.72f), juce::roundToInt((float)getHeight() * 0.025f), 58, 22);
+void PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p)
+    : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
 {
-    const float s = (float)getWidth() / (float)Panel::W; panel.setTopLeftPosition(0, 0); zoom.resized(); if (card != nullptr) card->setBounds(getLocalBounds());
-    if (ready) { proc.uiScale = s; startTimer(160); }       /* while it is drawn larger the pictures only stretch */
+    addAndMakeVisible(panel);
+    addAndMakeVisible(skinOverlay);
+    skinOverlay.toFront(false);
+    setResizable(true, true);
+    setResizeLimits(Panel::W / 2, Panel::H / 2, Panel::W * 2, Panel::H * 2);
+    getConstrainer()->setFixedAspectRatio((double)Panel::W / (double)Panel::H);
+    setSize(Panel::W, Panel::H);
+    startTimerHz(30);
+    ready = true;
+}
+
+void PeterMaierEditor::resized()
+{
+    const auto b = getLocalBounds();
+    panel.setBounds(b);
+    panel.fit((double)b.getWidth() / (double)Panel::W);
+    skinOverlay.setBounds(juce::roundToInt((float)b.getWidth() * 0.72f),
+                          juce::roundToInt((float)b.getHeight() * 0.025f),
+                          58, 22);
+    skinOverlay.toFront(false);
+    if (card != nullptr)
+        card->setBounds(b);
 }
