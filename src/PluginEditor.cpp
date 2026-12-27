@@ -271,8 +271,9 @@ void Panel::setSkin(int skinIndex)
         int size = 0;
         if (const char* data = BinaryData::getNamedResource("skin_brutk_rainbow_panel_jpeg", size))
             skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
-    }
+  }
     repaint();
+}
 void Panel::write(juce::Graphics &g, const juce::String &t, juce::Point<float> c, float h, float kern, float most) const
 {
     auto f = font(h, kern); float w = juce::GlyphArrangement::getStringWidth(f, t) - kern * h; if (w > most) { f = f.withHeight(f.getHeight() * most / w); h *= most / w; w = most; }
