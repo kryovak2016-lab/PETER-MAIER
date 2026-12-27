@@ -366,7 +366,18 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
     startTimerHz(30);
     ready = true;
 }
-
+eterMaierEditor::~PeterMaierEditor() { stopTimer(); if (proc.uiScale > 0.1) winsize::remember(proc.uiScale); }
+double PeterMaierEditor::wanted() const
+{
+    double screen = 1; if (auto *d = juce::Desktop::getInstance().getDisplays().getDisplayForRect(getScreenBounds())) screen = d->scale;
+    return juce::jlimit(0.3, 2.5, (double)getWidth() / Panel::W * screen * (double)juce::jmax(0.1f, juce::Component::getApproximateScaleFactorForComponent(this)));
+}
+void PeterMaierEditor::timerCallback()
+{
+    const double s = wanted(), at = zoom.zoomedSection() < 0 ? s : juce::jlimit(s, juce::jmax(s, 2.0), s * panel.getTransform().mat00 * Panel::W / juce::jmax(1, getWidth()));
+    if (std::abs(at - nearBefore) < 1e-4 || nearBefore <= 0) panel.fit(at);
+    nearBefore = at; startTimer(150);
+}
 void PeterMaierEditor::resized()
 {
     const auto b = getLocalBounds();
