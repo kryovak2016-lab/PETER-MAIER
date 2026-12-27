@@ -354,10 +354,11 @@ void Panel::tick(float dt)
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
 }
 void Panel::timerCallback() { const double now = juce::Time::getMillisecondCounterHiRes(); const float dt = last > 0 ? (float)juce::jlimit(0.001, 0.05, (now - last) * 0.001) : 0.016f; last = now; tick(dt); }
-
 PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
-        addAndMakeVisible(skinOverlay);
-skinOverlay.toFront(false);
+{
+    addAndMakeVisible(skinOverlay);
+    skinOverlay.toFront(false);
+PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
 {
     addAndMakeVisible(panel); zoom.setSections(Panel::sections());
     setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
