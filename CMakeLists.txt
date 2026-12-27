@@ -66,7 +66,7 @@ juce_add_plugin(PeterMaier
     BLUETOOTH_PERMISSION_ENABLED TRUE
     BLUETOOTH_PERMISSION_TEXT "PETER MAIER uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
-file(GLOB PM_DATA CONFIGURE_DEPENDS res/gui/*.jpg res/gui/*.png res/gui/*.ttf)
+GLOB PM_DATA CONFIGURE_DEPENDS res/gui/*.jpg res/gui/*.jpeg res/gui/*.png res/gui/*.ttf
 juce_add_binary_data(PMData SOURCES ${PM_DATA})
 set(PM_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp)
 set(PM_INCLUDES src common dsp)
