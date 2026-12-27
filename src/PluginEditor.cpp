@@ -1,3 +1,4 @@
+#include "PokemonSkinLoader.h"
 #include "PokemonSkinManager.h" 
 #include "TurtleFlutePresets.h"
 /* SPDX-License-Identifier: GPL-3.0-or-later
