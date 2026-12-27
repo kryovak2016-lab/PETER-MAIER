@@ -37,7 +37,7 @@ private:
         images.clear();
         for (int i = 0; i < BinaryData::namedResourceListSize; ++i) {
             const juce::String name(BinaryData::namedResourceList[i]);
-            if (name.endsWithIgnoreCase("_jpg") || name.endsWithIgnoreCase("_jpeg") || name.endsWithIgnoreCase("_png")) {
+            if (name.startsWithIgnoreCase("skin_")) {
                 int size = 0;
                 if (const char* data = BinaryData::getNamedResource(BinaryData::namedResourceList[i], size)) {
                     auto img = juce::ImageFileFormat::loadFrom(data, (size_t)size);
