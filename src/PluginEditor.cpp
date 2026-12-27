@@ -58,8 +58,15 @@ void Control::make(float v)
 void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
-    if (body.isValid()) exact(g, body, {}, SIDE, 1);
     if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 78, SIDE * .5f - 78, 156, 156, 2.5f); }
+    if (!panel.skinImage.isValid()) { if (body.isValid()) exact(g, body, {}, SIDE, 1); return; }   /* classic: the stone */
+    /* skin on: the picture carries the knob body; we only show where it stands */
+    const auto c = getLocalBounds().toFloat().getCentre();
+    const float th = juce::degreesToRadians(225.0f + 270.0f * n);
+    juce::Path arc; arc.addCentredArc(c.x, c.y, 70.0f, 70.0f, 0.0f, juce::degreesToRadians(225.0f), th, true);
+    g.setColour(GLOW.withAlpha(0.85f)); g.strokePath(arc, juce::PathStrokeType(6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(juce::Colours::white.withAlpha(0.95f));
+    g.drawLine(c.x + 26.0f * std::sin(th), c.y - 26.0f * std::cos(th), c.x + 62.0f * std::sin(th), c.y - 62.0f * std::cos(th), 3.5f);
 }
 void Control::mouseEnter(const juce::MouseEvent &) { panel.show(param); repaint(); }
 void Control::mouseExit(const juce::MouseEvent &) { if (!open) panel.show(-1); repaint(); }
@@ -179,6 +186,10 @@ void Siku::step(float dt)
 void Siku::paint(juce::Graphics &g)
 {
     const auto clip = g.getClipBounds().toFloat(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
+    if (panel.skinImage.isValid()) {          /* skin on: picture carries pipes + disc; we only add the light */
+        for (int i = 0; i < LAMPS; i++) if (lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
+        return;
+    }
     for (int i = 1; i < PIPES; i += 2) if (lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
     for (int i = 0; i < LAMPS; i++) if ((i >= PIPES || !(i & 1)) && lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
     if (!clip.intersects(juce::Rectangle<float>(396, 396).withCentre({ SUN_X, SUN_Y }))) return;
@@ -262,7 +273,6 @@ void Panel::setSkin(int skinIndex)
             skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
     }
     repaint();
-}
 void Panel::write(juce::Graphics &g, const juce::String &t, juce::Point<float> c, float h, float kern, float most) const
 {
     auto f = font(h, kern); float w = juce::GlyphArrangement::getStringWidth(f, t) - kern * h; if (w > most) { f = f.withHeight(f.getHeight() * most / w); h *= most / w; w = most; }
@@ -283,7 +293,19 @@ void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<fl
     at->used = ++glowClock; g.setOpacity(level); g.drawImage(at->im, juce::Rectangle<float>((float)at->im.getWidth() / k, (float)at->im.getHeight() / k).withCentre(r.getCentre()));
     g.setColour(INK.interpolatedWith(juce::Colours::white, .30f).withAlpha(level)); g.drawText(t, r, juce::Justification::centred, false);
 }
-void Panel::paint(juce::Graphics &g)
+void Control::paint(juce::Graphics &g)
+{
+    auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
+    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 78, SIDE * .5f - 78, 156, 156, 2.5f); }
+    if (!panel.skinImage.isValid()) { if (body.isValid()) exact(g, body, {}, SIDE, 1); return; }   /* classic: the stone */
+    /* skin on: the picture carries the knob body; we only show where it stands */
+    const auto c = getLocalBounds().toFloat().getCentre();
+    const float th = juce::degreesToRadians(225.0f + 270.0f * n);
+    juce::Path arc; arc.addCentredArc(c.x, c.y, 70.0f, 70.0f, 0.0f, juce::degreesToRadians(225.0f), th, true);
+    g.setColour(GLOW.withAlpha(0.85f)); g.strokePath(arc, juce::PathStrokeType(6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(juce::Colours::white.withAlpha(0.95f));
+    g.drawLine(c.x + 26.0f * std::sin(th), c.y - 26.0f * std::cos(th), c.x + 62.0f * std::sin(th), c.y - 62.0f * std::cos(th), 3.5f);
+}
 {
     if (back.isValid()) g.drawImage(back, getLocalBounds().toFloat());
     else g.fillAll(NIGHT);
