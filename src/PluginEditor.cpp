@@ -354,44 +354,6 @@ void Panel::tick(float dt)
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
 }
 void Panel::timerCallback() { const double now = juce::Time::getMillisecondCounterHiRes(); const float dt = last > 0 ? (float)juce::jlimit(0.001, 0.05, (now - last) * 0.001) : 0.016f; last = now; tick(dt); }
-PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
-{
-    addAndMakeVisible(skinOverlay);
-    skinOverlay.toFront(false);
-PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
-{
-    addAndMakeVisible(panel); zoom.setSections(Panel::sections());
-    setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
-    const bool kept = proc.uiScale > 0.1; double s = kept ? proc.uiScale : winsize::last(0);
-    if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) { const auto a = d->userArea; const double part = s > 0.1 ? 0.92 : 0.70, most = juce::jmin(a.getWidth() * part / Panel::W, a.getHeight() * part / Panel::H); s = s > 0.1 ? juce::jmin(s, most) : juce::jmin(1.0, most); }
-    if (s <= 0.1) s = 0.8;
-    s = juce::jlimit(0.4, 2.0, s); setSize(juce::roundToInt(Panel::W * s), juce::roundToInt(Panel::H * s)); ready = true; sharp();
-    tips = std::make_unique<swtd::Tips>(this, "peter-maier", kTips);
-    tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
-        swtd::Found f; if (auto *k = dynamic_cast<pm_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
-        else if (auto *b = dynamic_cast<pm_ui::Bead *>(&c)) f.label = DEF[b->param].name;
-        else if (&c == &panel.window) f.label = Siku::onDisc(at) != Siku::NOWHERE ? "THE SUN" : "THE PIPES";
-        else if (&c == &panel) f.label = panel.at(at);
-        return f; });
-    values = std::make_unique<swtd::ValueEntry>(this, *tips);
-    welcome::firstRun("PETER MAIER", false);
-    if (welcome::pending("PETER MAIER")) {
-        welcome::Card::Info i; i.plugin = "PETER MAIER"; i.title = "PETER MAIER"; i.signature = { "CONDOR AT DAWN", "ALTIPLANO", "PEDESTRIAN ZONE" }; i.glow = GLOW;
-        card = std::make_unique<welcome::Card>(i); card->onClose = [me = juce::Component::SafePointer<PeterMaierEditor>(this)] { if (me != nullptr) me->card.reset(); }; addAndMakeVisible(*card); card->setBounds(getLocalBounds());
-    }
-}
-PeterMaierEditor::~PeterMaierEditor() { stopTimer(); if (proc.uiScale > 0.1) winsize::remember(proc.uiScale); }
-double PeterMaierEditor::wanted() const
-{
-    double screen = 1; if (auto *d = juce::Desktop::getInstance().getDisplays().getDisplayForRect(getScreenBounds())) screen = d->scale;
-    return juce::jlimit(0.3, 2.5, (double)getWidth() / Panel::W * screen * (double)juce::jmax(0.1f, juce::Component::getApproximateScaleFactorForComponent(this)));
-}
-void PeterMaierEditor::timerCallback()      /* also when the window moves to a screen with other pixels; under a section zoom the pictures are made larger, once it has arrived */
-{
-    const double s = wanted(), at = zoom.zoomedSection() < 0 ? s : juce::jlimit(s, juce::jmax(s, 2.0), s * panel.getTransform().mat00 * Panel::W / juce::jmax(1, getWidth()));
-    if (std::abs(at - nearBefore) < 1e-4 || nearBefore <= 0) panel.fit(at);
-    nearBefore = at; startTimer(150);
-}
 void PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p)
     : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
 {
