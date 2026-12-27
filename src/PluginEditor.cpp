@@ -282,6 +282,8 @@ void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<fl
 }
 void Panel::paint(juce::Graphics &g)
 {
+            if (auto* ed = findParentComponentOfClass<PeterMaierEditor>())
+        if (ed->getSkinImage().isValid()) { g.drawImage(ed->getSkinImage(), getLocalBounds().toFloat()); return; }
     if (back.isValid()) exact(g, back, {}, W, 1); else g.fillAll(NIGHT);
     if (!g.getClipBounds().intersects(DISPLAY)) return;
     hotText(g, shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : soundName(), NAME.toFloat().reduced(1, 0), 25, 0.06f, 1);
