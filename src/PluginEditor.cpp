@@ -1,5 +1,3 @@
-#include "PokemonSkinManager.h" 
-#include "TurtleFlutePresets.h"
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (PETER MAIER) */
 #include "PluginEditor.h"
@@ -9,35 +7,26 @@
 #include "TipsText.h"
 #include "ManualText.h"
 #include "Keys.h"
+#include "BinaryData.h"
 using namespace pm_ui; using namespace pmp; using juce::Colour;
 
-/* the layout is that of tools/design/scene.py and assets.py */
 namespace {
-const Colour GLOW(0xff25d9c4), INK(0xffa8fff0), WOOL(0xffd9cfba), NIGHT(0xff0b0910);      /* one light for everything that shines: turquoise; what is written is the cream of the wool */
+const Colour GLOW(0xff25d9c4), INK(0xffa8fff0), WOOL(0xffd9cfba), NIGHT(0xff0b0910);
 const juce::Rectangle<int> DISPLAY(1185, 16, 287, 42), PREV(1186, 16, 46, 42), NEXT(1378, 16, 38, 42), SAVE(1415, 16, 56, 42), NAME(1234, 16, 144, 42);
 constexpr float RTONE = 156, RGLASS = 100; constexpr int CELL = 72;
 inline float sm(float a, float b, float x) { x = juce::jlimit(0.0f, 1.0f, (x - a) / (b - a)); return x * x * (3 - 2 * x); }
-/* the grading of the pictures (tools/design/assets.py), for what is worked out here */
 inline float film(float z) { z = 1.1f * juce::jmax(0.0f, z); return 255 * std::pow(juce::jlimit(0.0f, 1.0f, (z * (2.51f * z + .03f)) / (z * (2.43f * z + .59f) + .14f)), 1 / 2.2f); }
-/* a picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
 void exact(juce::Graphics &g, const juce::Image &im, juce::Point<float> at, float size, float opacity)
 {
     const float s = g.getInternalContext().getPhysicalPixelScaleFactor(); g.setOpacity(opacity);
     if (std::abs((float)im.getWidth() - size * s) < 1.0f) g.drawImageTransformed(im, juce::AffineTransform::scale(1.0f / s).translated(at));
     else g.drawImageTransformed(im, juce::AffineTransform::scale(size / (float)im.getWidth()).translated(at));
 }
-const auto SMOOTH =
-#if JUCE_LINUX
-    juce::Graphics::lowResamplingQuality;      /* (no graphics card at work there: every pixel is counted) */
-#else
-    juce::Graphics::mediumResamplingQuality;
-#endif
+const auto SMOOTH = juce::Graphics::mediumResamplingQuality;
 }
 
 Control::Control(Panel &p, int i, int pr) : param(pr), panel(p), index(i), shade(0.94f + 0.10f * (float)((pr * 37 + 11) % 26) / 25.0f) { setMouseCursor(juce::MouseCursor::UpDownResizeCursor); setTitle(DEF[pr].name); }
 bool Control::hitTest(int x, int y) { return juce::Point<float>((float)x, (float)y).getDistanceFrom({ SIDE * .5f, SIDE * .5f }) < 76.0f; }
-/* The silver stands still, the turquoise turns with all its veins and its silver-set slit of light, while the lamp and the shine on it stay where they are: three small pictures
- * of every stone (its colour, the light on it, the shine) are put together for exactly this angle. The light under the silver goes as far as the value. */
 void Control::make(float v)
 {
     drawn = v; const int n = madeFor = panel.knobSize; const auto &S = panel.dark, &B = panel.lit, &T = panel.stones; if (n < 4 || S.w < 4 || B.w < 4 || T.w < 4) return;
@@ -45,21 +34,19 @@ void Control::make(float v)
     const float turn = juce::degreesToRadians(v * 270.0f - 135.0f), cs = std::cos(turn), sn = std::sin(turn), ax = AXIS_X[index] - KX, ay = AXIS_Y[index] - KY, dim = VIGNETTE[index];
     struct Hair { float x, y, c, s, l, a; } hair[7]; juce::Random r(param * 7919 + 13); for (auto &h : hair) { const float q = 26 * std::sqrt(r.nextFloat()), a = r.nextFloat() * 6.28f, w = r.nextFloat() * 6.28f; h = { q * std::cos(a), q * std::sin(a), std::cos(w), std::sin(w), 4 + 9 * r.nextFloat(), .010f + .020f * r.nextFloat() }; }
     auto b = pics::blank(n, n);
-    auto tap = [](const pics::Rgb &im, float x, float y, float *o) { x = juce::jlimit(0.0f, (float)im.w - 1.01f, x); y = juce::jlimit(0.0f, (float)im.h - 1.01f, y); const int i = (int)x, j = (int)y; const float p = x - (float)i, q = y - (float)j; const uint8_t *a = &im.p[(size_t)((j * im.w + i) * 3)], *c = a + im.w * 3; for (int z = 0; z < 3; z++) o[z] = ((float)a[z] * (1 - p) + (float)a[z + 3] * p) * (1 - q) + ((float)c[z] * (1 - p) + (float)c[z + 3] * p) * q; };
-    auto map = [&](int row, float x, float y, float most, float *o) { constexpr float e = CELL * .5f - 1; tap(T, ((float)(index * CELL) + CELL * .5f + juce::jlimit(-e, e, x)) * tx - .5f, ((float)(row * CELL) + CELL * .5f + juce::jlimit(-e, e, y)) * ty - .5f, o); for (int z = 0; z < 3; z++) { const float q = o[z] / 255; o[z] = q * q * most; } };
+    auto tap = [&](const pics::Rgb &im, float x, float y, float o[3]) { x = juce::jlimit(0.0f, (float)im.w - 1.01f, x); y = juce::jlimit(0.0f, (float)im.h - 1.01f, y); const int i = (int)x, j = (int)y; const float p = x - (float)i, q = y - (float)j; const uint8_t *a = &im.p[(size_t)((j * im.w + i) * 3)], *c = a + im.w * 3; for (int z = 0; z < 3; z++) o[z] = ((float)a[z] * (1 - p) + (float)a[z + 3] * p) * (1 - q) + ((float)c[z] * (1 - p) + (float)c[z + 3] * p) * q; };
+    auto map = [&](int row, float x, float y, float most, float o[3]) { constexpr float e = CELL * .5f - 1; tap(T, ((float)(index * CELL) + CELL * .5f + juce::jlimit(-e, e, x)) * tx - .5f, ((float)(row * CELL) + CELL * .5f + juce::jlimit(-e, e, y)) * ty - .5f, o); for (int z = 0; z < 3; z++) { const float q = o[z] / 255; o[z] = q * q * most; } };
     {
         const juce::Image::BitmapData bd(b, juce::Image::BitmapData::writeOnly); const float any = sm(0, .02f, v);
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
             const float dx = ((float)x + .5f) * u - HALF, dy = ((float)y + .5f) * u - HALF, d = std::sqrt(dx * dx + dy * dy); if (d > 82.5f) continue;
             float k[3], q0[3], l[3]; const float X = (KX + dx) * sx - .5f, Y = (KY + dy) * sy - .5f; tap(S, X, Y, q0); tap(B, X, Y, l); for (int z = 0; z < 3; z++) k[z] = q0[z];
-            /* the light under the silver: from the lower left round to the value */
             const float at = (std::atan2(dx, -dy) * 57.29578f + 135) / 270, soft = .006f + .030f * sm(68, 80, d), on = any * sm(-soft, soft, v - at) * sm(-.03f, .004f, at) * (1 - sm(75, 82.5f, d)) * sm(33, 36, d); float most = 0; for (int z = 0; z < 3; z++) { const float e = juce::jmax(0.0f, l[z] - q0[z]) * on; most = juce::jmax(most, e); k[z] += e; }
             const float ex = dx - ax, ey = dy - ay, e = std::sqrt(ex * ex + ey * ey);
             if (e < 32) {
-                const float qx = ex * cs + ey * sn, qy = ey * cs - ex * sn; float c[3], li[3], sh[3]; map(0, qx, qy, 1, c); map(1, ex, ey, MOST_LIGHT, li); map(2, ex, ey, MOST_SHINE, sh); for (auto &q : sh) q = q / (1 + 1.6f * q);      /* (the lamp's mirror image must not look like the pointer) */
+                const float qx = ex * cs + ey * sn, qy = ey * cs - ex * sn; float c[3], li[3], sh[3]; map(0, qx, qy, 1, c); map(1, ex, ey, MOST_LIGHT, li); map(2, ex, ey, MOST_SHINE, sh); for (auto &q : sh) q = q / (1 + 1.6f * q);
                 float worn = 0; for (auto &h : hair) { const float zx = qx - h.x, zy = qy - h.y, w = zx * h.c + zy * h.s, g = zy * h.c - zx * h.s; if (w > 0 && w < h.l) worn += h.a * std::exp(-g * g * 9) * (1 - w / h.l); }
-                /* the slit: its silver frame, the light in it, what falls out on the stone */
-                auto edge = [](float x_, float y_, float w, float h, float rad) { const float a = std::abs(x_) - w + rad, q = std::abs(y_) - h + rad; return std::hypot(juce::jmax(0.0f, a), juce::jmax(0.0f, q)) + juce::jmin(0.0f, juce::jmax(a, q)) - rad; };
+                auto edge = [&](float x_, float y_, float w, float h, float rad) { const float a = std::abs(x_) - w + rad, q = std::abs(y_) - h + rad; return std::hypot(juce::jmax(0.0f, a), juce::jmax(0.0f, q)) + juce::jmin(0.0f, juce::jmax(a, q)) - rad; };
                 const float py = qy + 19.5f, frame = edge(qx, py, 3.6f, 9.2f, 2.0f), slit = edge(qx, py, 1.55f, 7.0f, 1.3f), fr = 1 - sm(-.5f, .5f, frame), sl = 1 - sm(-.5f, .5f, slit), shade = sm(0, 2.4f, frame) , fall = .30f * std::exp(-juce::jmax(0.0f, slit) / 4.2f);
                 const float nx = edge(qx + .5f, py, 3.6f, 9.2f, 2.0f) - edge(qx - .5f, py, 3.6f, 9.2f, 2.0f), ny = edge(qx, py + .5f, 3.6f, 9.2f, 2.0f) - edge(qx, py - .5f, 3.6f, 9.2f, 2.0f), wx = nx * cs - ny * sn, wy = nx * sn + ny * cs, bevel = juce::jlimit(.0f, 1.0f, sm(-2.2f, -.3f, frame)), lamp = .50f - .62f * bevel * (wx * .62f + wy * .78f);
                 static const float SILV[3] = { .74f, .70f, .64f }, LIT[3] = { .012f, .62f, .52f }; const float in = 1 - sm(29.3f, 30.9f, e);
@@ -69,28 +56,6 @@ void Control::make(float v)
     body = pics::finished(b);
 }
 void Control::paint(juce::Graphics &g)
-{
-    const auto b = getLocalBounds().toFloat().reduced(6.0f);
-    if (auto* ed = findParentComponentOfClass<PeterMaierEditor>()) {
-        if (ed->getSkinImage().isValid()) {
-            const float val = panel.proc.param(param)->getValue();
-            const float startA = juce::MathConstants<float>::pi * 1.25f;
-            const float endA   = juce::MathConstants<float>::pi * 2.75f;
-            const float valA   = juce::jmap(val, startA, endA);
-            juce::Path arc;
-            arc.addCentredArc(b.getCentreX(), b.getCentreY(), b.getWidth() * 0.46f, b.getHeight() * 0.46f, 0.0f, startA, valA, true);
-            g.setColour(juce::Colour(0xff00e5ff).withAlpha(0.85f));
-            g.strokePath(arc, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            const float r = b.getWidth() * 0.40f;
-            const juce::Point<float> tip(b.getCentreX() + r * std::sin(valA), b.getCentreY() - r * std::cos(valA));
-            g.setColour(juce::Colours::white);
-            g.drawLine(b.getCentreX(), b.getCentreY(), tip.x, tip.y, 2.2f);
-            return;
-        }
-    }
-    if (panel.stones.isValid())
-        g.drawImage(panel.stones, getLocalBounds().toFloat(), juce::RectanglePlacement::centred);
-}
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
     if (body.isValid()) exact(g, body, {}, SIDE, 1);
@@ -102,7 +67,7 @@ void Control::mouseDown(const juce::MouseEvent &e)
 {
     auto *p = panel.proc.param(param);
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
-    if (e.mods.isCommandDown()) return;      /* (typing a value: swtd::ValueEntry) */
+    if (e.mods.isCommandDown()) return;
     start = p->getValue(); open = true; grip.take(p); panel.show(param);
 }
 void Control::mouseDrag(const juce::MouseEvent &e)
@@ -137,9 +102,8 @@ void Bead::mouseDown(const juce::MouseEvent &e)
     swtd::gestureTouch(this, p); p->setValueNotifyingHost(on() ? 0.0f : 1.0f); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param)));
 }
 
-/* ---- the siku. There are two pictures: everything dark, and everything alight. Each light is cut out of the second one and laid over the first, as strong as it shines. */
 namespace {
-float toMouth(int i, float x, float y) { const float dx = (x - MOUTH_X[i]) / MOUTH_R[i], dy = (y - MOUTH_Y[i]) / (MOUTH_R[i] * (y < MOUTH_Y[i] ? .62f : .50f)); return std::sqrt(dx * dx + dy * dy); }      /* 1 = its rim; the lip at the back stands higher */
+float toMouth(int i, float x, float y) { const float dx = (x - MOUTH_X[i]) / MOUTH_R[i], dy = (y - MOUTH_Y[i]) / (MOUTH_R[i] * (y < MOUTH_Y[i] ? .62f : .50f)); return std::sqrt(dx * dx + dy * dy); }
 }
 void Siku::fit(const pics::Rgb &a, const pics::Rgb &b)
 {
@@ -151,7 +115,7 @@ void Siku::fit(const pics::Rgb &a, const pics::Rgb &b)
         for (int y = 0; y < q.getHeight(); y++) for (int x = 0; x < q.getWidth(); x++) {
             const size_t i = (size_t)(((y + q.getY()) * a.w + x + q.getX()) * 3); const uint8_t *A = &a.p[i], *B = &b.p[i]; const int most = juce::jmax(B[0] - A[0], B[1] - A[1], B[2] - A[2]); if (most < 3) continue;
             const float X = ((float)(x + q.getX()) + .5f) / s, Y = ((float)(y + q.getY()) + .5f) / s; float w;
-            if (pipe) { const float d = toMouth(l, X, Y); float other = 9; for (int j = juce::jmax(0, l - 3); j <= juce::jmin(PIPES - 1, l + 3); j++) if (j != l) other = juce::jmin(other, toMouth(j, X, Y));      /* what lies nearer to another mouth is that one's light; the front row stands before the back row */
+            if (pipe) { const float d = toMouth(l, X, Y); float other = 9; for (int j = juce::jmax(0, l - 3); j <= juce::jmin(PIPES - 1, l + 3); j++) if (j != l) other = juce::jmin(other, toMouth(j, X, Y));
                 const bool front = (l & 1) == 0; const float share = other / (d + other + 1e-4f); w = (1 - sm(1.12f, 1.62f, d)) * (front ? sm(.40f, .52f, share) : sm(.48f, .60f, share)); }
             else w = 1 - sm(12, 29, std::hypot(X - c.x, Y - c.y));
             const float on = sm(2, 22, (float)most) * w; const int A8 = juce::jlimit(0, 255, juce::roundToInt(255 * on)); ((juce::PixelARGB *)o.getPixelPointer(x, y))->setARGB((uint8_t)A8, (uint8_t)juce::jmin(A8, (int)((float)B[0] * on)), (uint8_t)juce::jmin(A8, (int)((float)B[1] * on)), (uint8_t)juce::jmin(A8, (int)((float)B[2] * on))); } }
@@ -159,7 +123,6 @@ void Siku::fit(const pics::Rgb &a, const pics::Rgb &b)
     for (int i = 0; i < LAMPS; i++) lamp[i].light = pics::finished(made[(size_t)i]);
 }
 void Siku::Lamp::draw(juce::Graphics &g, float v) const { if (v >= .004f && light.isValid()) exact(g, light, box.getPosition(), box.getWidth(), juce::jmin(1.0f, v)); }
-/* the front row down to the strap, the back row where it looks out between them */
 int Siku::who(juce::Point<int> p)
 {
     const float x = (float)p.x, y = (float)p.y; if (y > 312) return -1;
@@ -215,13 +178,10 @@ void Siku::step(float dt)
 }
 void Siku::paint(juce::Graphics &g)
 {
-    if (auto* ed = findParentComponentOfClass<PeterMaierEditor>())
-        if (ed->getSkinImage().isValid()) return;
     const auto clip = g.getClipBounds().toFloat(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
     for (int i = 1; i < PIPES; i += 2) if (lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
     for (int i = 0; i < LAMPS; i++) if ((i >= PIPES || !(i & 1)) && lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
     if (!clip.intersects(juce::Rectangle<float>(396, 396).withCentre({ SUN_X, SUN_Y }))) return;
-    /* the twelve stones: the tones of the scale alight, a ring round the root, a bright one round what sounds */
     const auto &sc = scales::SCALES[juce::roundToInt(panel.proc.value(KIND))]; const int root = juce::roundToInt(panel.proc.value(ROOT)); const bool on = panel.proc.value(SCALE) > .5f; uint32_t in = 0; for (int i = 0; i < sc.n; i++) in |= 1u << ((root + sc.st[i]) % 12);
     const Colour pale(0xff5c8480);
     for (int i = 0; i < 12; i++) {
@@ -232,7 +192,6 @@ void Siku::paint(juce::Graphics &g)
     panel.hotText(g, sc.name, juce::Rectangle<float>(176, 60).withCentre({ SUN_X, SUN_Y - (on ? 20.f : 12.f) }), 45, .045f, on ? 1.0f : .45f); panel.hotText(g, on ? "ON " + juce::String(noteName(root)) : "SCALE OFF", juce::Rectangle<float>(150, 40).withCentre({ SUN_X, SUN_Y + (on ? 22.f : 28.f) }), 23, .07f, on ? 1.0f : .8f); if (on) { g.setColour(pale.brighter(.25f)); panel.write(g, panel.proc.value(BLACK) > .5f ? "BLACK KEYS" : "WHITE KEYS", { SUN_X, SUN_Y + 51 }, 16, .08f); }
 }
 
-/* ---- the breath: soft puffs that rise from the mouth, spread and are gone */
 void Mist::fit(double scale)
 {
     const int n = juce::jlimit(32, 192, juce::roundToInt(96 * scale)); for (int k = 0; k < 4; k++) {
@@ -245,7 +204,7 @@ juce::Rectangle<int> Mist::box(const Puff &p) { return juce::Rectangle<float>(p.
 void Mist::step(float dt, float breath, int pipe)
 {
     for (auto &p : all) { repaint(box(p)); p.t += dt; p.vx += dt * 14 * std::sin(p.y * .05f + p.turn); p.vy *= 1 - .55f * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.size += 40 * dt; p.turn += p.spin * dt; repaint(box(p)); }
-    all.erase(std::remove_if(all.begin(), all.end(), [](const Puff &p) { return p.t > p.life; }), all.end());
+    all.erase(std::remove_if(all.begin(), all.end(), [&](const Puff &p) { return p.t > p.life; }), all.end());
     if (pipe < 0 || breath < .05f) { due = 0; return; }
     due += dt * (6 + 9 * breath); while (due > 1 && all.size() < 40) { due -= 1; const float R = MOUTH_R[pipe]; all.push_back({ MOUTH_X[pipe] + R * .5f * (r.nextFloat() - .5f), MOUTH_Y[pipe] - 6 - 8 * r.nextFloat(), 26 * (r.nextFloat() - .42f), -(58 + 62 * breath) * (.7f + .6f * r.nextFloat()), 0, .9f + .6f * r.nextFloat(), R * (.62f + .3f * r.nextFloat()), 6.28f * r.nextFloat(), .8f * (r.nextFloat() - .5f), .15f + .22f * breath, r.nextInt(4) }); }
 }
@@ -270,7 +229,6 @@ Panel::Panel(PeterMaierProcessor &p) : proc(p), window(*this)
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry); mist.toFront(false); entry.toFront(false);
     startTimerHz(60);
 }
-/* the knobs in three groups: a click on their names brings them near */
 std::vector<szoom::Section> Panel::sections()
 {
     std::vector<szoom::Section> v; auto add = [&](int a, int b) { const float x = KNOB_X[a] - 82, w = KNOB_X[b] - KNOB_X[a] + 164, y = KNOB_Y[a]; v.push_back({ { x, y - 111, w, 198 }, { x + 4, y - 107, w - 8, 24 } }); }; add(0, 2); add(3, 5); add(6, 10);
@@ -279,12 +237,30 @@ std::vector<szoom::Section> Panel::sections()
 void Panel::fit(double s)
 {
     if (std::abs(s - px) < 1e-4) return;
-    px = s; auto at = [s](double v) { return juce::jmax(1, juce::roundToInt(v * s)); }; const int w = at(W), h = at(H), cell = at(Control::SIDE);
+    px = s; auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; const int w = at(W), h = at(H), cell = at(Control::SIDE);
     pics::each(3, [&](int i) { if (i == 0) dark = pics::sized("panel_jpg", w, h); else if (i == 1) lit = pics::sized("lit_jpg", w, h); else stones = pics::sized("stones_png", at(11 * CELL), at(3 * CELL)); });
     knobSize = cell; window.fit(dark, lit); mist.fit(s); back = pics::finished(pics::image(dark));
-    const bool hasSkin = (findParentComponentOfClass<PeterMaierEditor>() && findParentComponentOfClass<PeterMaierEditor>()->getSkinImage().isValid());
-    const auto shift = hasSkin ? juce::AffineTransform::translation(0.0f, (float)juce::roundToInt(22.0 * s)) : juce::AffineTransform();
-    for (auto *k : controls) { k->drawn = -1; k->setTransform(shift); }
+    for (auto *k : controls) { k->drawn = -1; }
+    repaint();
+}
+void Panel::setSkin(int skinIndex)
+{
+    currentSkin = skinIndex;
+    skinImage = juce::Image();
+    
+    if (skinIndex == 1) {
+        int size = 0;
+        if (const char* data = BinaryData::getNamedResource("skin_brutk_red_panel_jpeg", size))
+            skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
+    } else if (skinIndex == 2) {
+        int size = 0;
+        if (const char* data = BinaryData::getNamedResource("skin_brutk_green_panel_jpeg", size))
+            skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
+    } else if (skinIndex == 3) {
+        int size = 0;
+        if (const char* data = BinaryData::getNamedResource("skin_brutk_rainbow_panel_jpeg", size))
+            skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
+    }
     repaint();
 }
 void Panel::write(juce::Graphics &g, const juce::String &t, juce::Point<float> c, float h, float kern, float most) const
@@ -295,7 +271,6 @@ void Panel::write(juce::Graphics &g, const juce::String &t, juce::Point<float> c
 void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<float> r, float h, float kern, float level) const
 {
     auto f = font(h, kern); const float w = juce::GlyphArrangement::getStringWidth(f, t); if (w > r.getWidth()) f = f.withHeight(f.getHeight() * juce::jmax(.5f, r.getWidth() / w)); g.setFont(f);
-    /* its glow: the writing twice out of focus, kept until it says something else */
     const float k = juce::jlimit(.5f, 1.5f, (float)px * .5f), rim = 16; const juce::String key = t + "/" + juce::String(f.getHeight(), 1) + "/" + juce::String(k, 2); auto *at = &glows[0]; for (auto &q : glows) { if (q.key == key) { at = &q; break; } if (q.used < at->used) at = &q; }
     if (at->key != key) {
         const int gw = juce::roundToInt((juce::jmin(w, r.getWidth()) + 2 * rim) * k), gh = juce::roundToInt((h + 2 * rim) * k); auto soft = pics::blank(gw, gh); { juce::Graphics q(soft); q.addTransform(juce::AffineTransform::scale(k)); q.setFont(f); q.setColour(juce::Colours::white); q.drawText(t, juce::Rectangle<float>(0, 0, (float)gw / k, (float)gh / k), juce::Justification::centred, false); }
@@ -310,22 +285,34 @@ void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<fl
 }
 void Panel::paint(juce::Graphics &g)
 {
-    if (auto* ed = findParentComponentOfClass<PeterMaierEditor>()) {
-        if (ed->getSkinImage().isValid()) {
-            g.drawImage(ed->getSkinImage(), getLocalBounds().toFloat());
-            int logoSize = 0;
-            if (const char* data = BinaryData::getNamedResource("pokemon_logo_jpeg", logoSize)) {
-                auto logo = juce::ImageFileFormat::loadFrom(data, (size_t)logoSize);
-                if (logo.isValid())
-                    g.drawImage(logo, juce::Rectangle<float>(getWidth() * 0.30f, getHeight() * 0.01f, getWidth() * 0.40f, getHeight() * 0.14f), juce::RectanglePlacement::centred);
-            }
-            return;
-        }
-        }
-        }
+    if (back.isValid()) g.drawImage(back, getLocalBounds().toFloat());
+    else g.fillAll(NIGHT);
+
+    if (skinImage.isValid()) {
+        g.drawImage(skinImage, getLocalBounds().toFloat());
+    }
+
+    const auto r = DISPLAY.toFloat(); 
+    g.setGradientFill(juce::ColourGradient(Colour(0xff151107), r.getCentreX(), r.getCentreY(), Colour(0xff080604), r.getX(), r.getY(), true)); 
+    g.fillRoundedRectangle(r, 6);
+
+    const juce::String t = shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : soundName();
+    auto f = font(21, 0.06f); 
+    const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 8; 
+    if (w > room) f = f.withHeight(juce::jmax(12.0f, 21 * room / w)); 
+    g.setFont(f);
+    g.setColour(INK); 
+    g.drawText(t, NAME, juce::Justification::centred, false);
+
+    auto arrow = [&](juce::Rectangle<int> b, int d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(GLOW.withAlpha(0.9f)); g.fillPath(p); };
+    arrow(PREV, -1); arrow(NEXT, 1);
+    g.setColour(GLOW.withAlpha(0.8f)); 
+    g.setFont(font(14, 0.06f)); 
+    g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false); 
+    g.drawRoundedRectangle(SAVE.toFloat().withSizeKeepingCentre(46, 20), 4, 1.0f);
+}
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
-/* the row: the built-in sounds, then the player's own */
 void Panel::step(int d)
 {
     done(false); const auto own = userpresets::names(); const int f = proc.getNumPrograms(), n = f + own.size(); const auto u = proc.userName(); const int at = u.isNotEmpty() && own.contains(u) ? f + own.indexOf(u) : proc.program.load(), to = (at + d + n) % n;
@@ -367,7 +354,6 @@ void Panel::mouseDown(const juce::MouseEvent &e)
     else if (DISPLAY.contains(at)) menu();
     else done(false);
 }
-/* the two helpers are woollen like the writing */
 void Help::paint(juce::Graphics &g)
 {
     const auto c = getLocalBounds().toFloat().reduced(1.5f); if (isMouseOver()) { g.setColour(GLOW.withAlpha(.30f)); g.fillEllipse(c); }
@@ -389,18 +375,33 @@ void Panel::tick(float dt)
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
 }
 void Panel::timerCallback() { const double now = juce::Time::getMillisecondCounterHiRes(); const float dt = last > 0 ? (float)juce::jlimit(0.001, 0.05, (now - last) * 0.001) : 0.016f; last = now; tick(dt); }
+
 PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
 {
     addAndMakeVisible(panel);
-    addAndMakeVisible(skinOverlay);
-    skinOverlay.toFront(false);
+    
+    skinButton.setButtonText("SKINS");
+    skinButton.setBounds(20, 20, 80, 30);
+    skinButton.onClick = [this]() {
+        juce::PopupMenu menu;
+        menu.addItem(1, "Classic (No Skin)", true, panel.currentSkin == 0);
+        menu.addItem(2, "BRUTKASTEN Red", true, panel.currentSkin == 1);
+        menu.addItem(3, "BRUTKASTEN Green", true, panel.currentSkin == 2);
+        menu.addItem(4, "BRUTKASTEN Rainbow", true, panel.currentSkin == 3);
+        
+        menu.showMenuAsync(juce::PopupMenu::Options(), [this](int result) {
+            if (result > 0) panel.setSkin(result - 1);
+        });
+    };
+    addAndMakeVisible(skinButton);
+
     setResizable(true, true);
     setResizeLimits(Panel::W / 2, Panel::H / 2, Panel::W * 2, Panel::H * 2);
     getConstrainer()->setFixedAspectRatio((double)Panel::W / (double)Panel::H);
     setSize(Panel::W, Panel::H);
     startTimerHz(30);
     ready = true;
-        } 
+}
 PeterMaierEditor::~PeterMaierEditor() { stopTimer(); if (proc.uiScale > 0.1) winsize::remember(proc.uiScale); }
 double PeterMaierEditor::wanted() const
 {
@@ -418,9 +419,5 @@ void PeterMaierEditor::resized()
     const auto b = getLocalBounds();
     panel.setBounds(b);
     panel.fit((double)b.getWidth() / (double)Panel::W);
-    skinOverlay.setBounds(juce::roundToInt((float)b.getWidth() * 0.64f),
-                          juce::roundToInt((float)b.getHeight() * 0.76f),
-                          72, 26);
-    skinOverlay.toFront(false);
     if (card != nullptr) card->setBounds(getLocalBounds());
 }
