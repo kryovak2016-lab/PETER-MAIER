@@ -1,5 +1,5 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (C) 2026 swtdr34mz (PETER MAIER) */
+JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeterMaierProcessor)
+};
 #pragma once
 #include "PluginProcessor.h"
 #include "Pictures.h"
