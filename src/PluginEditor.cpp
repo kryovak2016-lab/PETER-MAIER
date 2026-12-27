@@ -309,14 +309,18 @@ void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<fl
 }
 void Panel::paint(juce::Graphics &g)
 {
-            if (auto* ed = findParentComponentOfClass<PeterMaierEditor>())
-        if (ed->getSkinImage().isValid()) { g.drawImage(ed->getSkinImage(), getLocalBounds().toFloat()); return; }
-    if (back.isValid()) exact(g, back, {}, W, 1); else g.fillAll(NIGHT);
-    if (!g.getClipBounds().intersects(DISPLAY)) return;
-    hotText(g, shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : soundName(), NAME.toFloat().reduced(1, 0), 25, 0.06f, 1);
-    auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 5, c.y - 7, c.x - d * 5, c.y + 7, c.x + d * 6, c.y); g.setColour(GLOW.withAlpha(.042f)); for (float w = 1.5f; w < 17; w += 1.5f) g.strokePath(p, juce::PathStrokeType(w, juce::PathStrokeType::curved)); g.setColour(INK); g.fillPath(p); };
-    arrow(PREV, -1); arrow(NEXT, 1); hotText(g, entry.isVisible() ? "OK" : "SAVE", SAVE.toFloat(), 18, 0.05f, .95f);
-}
+    if (auto* ed = findParentComponentOfClass<PeterMaierEditor>()) {
+        if (ed->getSkinImage().isValid()) {
+            g.drawImage(ed->getSkinImage(), getLocalBounds().toFloat());
+            int logoSize = 0;
+            if (const char* data = BinaryData::getNamedResource("pokemon_logo_jpeg", logoSize)) {
+                auto logo = juce::ImageFileFormat::loadFrom(data, (size_t)logoSize);
+                if (logo.isValid())
+                    g.drawImage(logo, juce::Rectangle<float>(getWidth() * 0.30f, getHeight() * 0.01f, getWidth() * 0.40f, getHeight() * 0.14f), juce::RectanglePlacement::centred);
+            }
+            return;
+        }
+        }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
 /* the row: the built-in sounds, then the player's own */
