@@ -421,6 +421,6 @@ void PeterMaierEditor::resized()
     skinOverlay.setBounds(juce::roundToInt((float)b.getWidth() * 0.64f),
                           juce::roundToInt((float)b.getHeight() * 0.76f),
                           72, 26);
-   if (panel.stones.isValid())
-        g.drawImage(panel.stones, getLocalBounds().toFloat(), juce::RectanglePlacement::centred);
+    skinOverlay.toFront(false);
+    if (card != nullptr) card->setBounds(getLocalBounds());
 }
