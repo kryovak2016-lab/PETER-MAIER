@@ -299,8 +299,6 @@ void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<fl
     at->used = ++glowClock; g.setOpacity(level); g.drawImage(at->im, juce::Rectangle<float>((float)at->im.getWidth() / k, (float)at->im.getHeight() / k).withCentre(r.getCentre()));
     g.setColour(INK.interpolatedWith(juce::Colours::white, .30f).withAlpha(level)); g.drawText(t, r, juce::Justification::centred, false);
 }
-void Control::paint(juce::Graphics &g)
-{
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
     if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 78, SIDE * .5f - 78, 156, 156, 2.5f); }
     if (!panel.skinImage.isValid()) { if (body.isValid()) exact(g, body, {}, SIDE, 1); return; }   /* classic: the stone */
@@ -387,13 +385,14 @@ void Help::paint(juce::Graphics &g)
     const auto c = getLocalBounds().toFloat().reduced(1.5f); if (isMouseOver()) { g.setColour(GLOW.withAlpha(.30f)); g.fillEllipse(c); }
     g.setColour(WOOL.withAlpha(.92f)); g.drawEllipse(c.reduced(.8f), 1.8f); if (auto *p = dynamic_cast<Panel *>(getParentComponent())) p->write(g, "?", c.getCentre(), 20, 0);
 }
-void Cup::paint(juce::Graphics &g)
+void Panel::paint(juce::Graphics &g)
 {
-    const auto c = getLocalBounds().toFloat().reduced(1.5f); if (isMouseOver()) { g.setColour(GLOW.withAlpha(.30f)); g.fillEllipse(c); } g.setColour(WOOL.withAlpha(.92f)); g.drawEllipse(c.reduced(.8f), 1.9f);
-    const float w = c.getWidth() * .54f, h = w * 14 / 16; const auto b = c.withSizeKeepingCentre(w, h).translated(.6f, .6f); const auto tf = juce::AffineTransform::scale(w / 16, h / 14).translated(b.getX(), b.getY()); juce::Path cup, handle;
-    cup.startNewSubPath(1.2f, 3.6f); cup.lineTo(11.8f, 3.6f); cup.lineTo(11.8f, 8.0f); cup.quadraticTo(11.8f, 12.2f, 8.0f, 12.2f); cup.lineTo(5.0f, 12.2f); cup.quadraticTo(1.2f, 12.2f, 1.2f, 8.0f); cup.closeSubPath(); cup.addRoundedRectangle(0.4f, 2.4f, 12.2f, 1.5f, 0.75f);
-    handle.startNewSubPath(12, 4.8f); handle.lineTo(13.2f, 4.8f); handle.quadraticTo(15.0f, 4.8f, 15.0f, 6.4f); handle.quadraticTo(15.0f, 8.1f, 13.2f, 8.1f); handle.lineTo(12, 8.1f); g.fillPath(cup, tf); g.strokePath(handle, juce::PathStrokeType(1.7f * w / 16), tf);
-}
+    if (back.isValid()) g.drawImage(back, getLocalBounds().toFloat());
+    else g.fillAll(NIGHT);
+
+    if (skinImage.isValid()) {
+        g.drawImage(skinImage, getLocalBounds().toFloat());
+    }
 void Panel::tick(float dt)
 {
     if (const int b = proc.beat(); b != beatSeen) { beatSeen = b; quiet = 0; } else quiet += dt;
