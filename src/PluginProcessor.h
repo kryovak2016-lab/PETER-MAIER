@@ -35,7 +35,19 @@ inline const std::vector<Preset> &presets()
         /* the deep pipes, close and round, nearly a hum */
         { "ALTIPLANO", { { EDGE, .30f }, { AIR, .56f }, { WOOD, .40f }, { WARM, .66f }, { LIFE, .40f }, { GLISS, 0 }, { VIB, .38f }, { RATE, 4.1f }, { ROOM, .40f }, { SIZE, .68f } } },
         /* he stands between two shops and gives everything: bright, near, runs over the pipes into every leap */
-        { "PEDESTRIAN ZONE", { { EDGE, .68f }, { AIR, .46f }, { WOOD, .16f }, { WARM, .20f }, { LIFE, .68f }, { GLISS, .42f }, { VIB, .66f }, { RATE, 5.5f }, { ROOM, .24f }, { SIZE, .36f } } } };
+        { "PEDESTRIAN ZONE", { { EDGE, .68f }, { AIR, .46f }, { WOOD, .16f }, { WARM, .20f }, { LIFE, .68f }, { GLISS, .42f }, { VIB, .66f }, { RATE, 5.5f }, { ROOM, .24f }, { SIZE, .36f } } },
+        /* ---- MEWING bank: 11 flute presets (added, nothing above changed) ---- */
+        { "MEWING: PURRING COLD FROSTING", { { EDGE, .30f }, { AIR, .80f }, { WARM, .70f }, { LIFE, .35f }, { VIB, .70f }, { RATE, 3.6f }, { ROOM, .75f }, { SIZE, .85f } } },
+        { "MEWING: DREAMY WIND CHIMES I", { { EDGE, .20f }, { AIR, .55f }, { WOOD, .10f }, { LIFE, .85f }, { VIB, .55f }, { RATE, 5.0f }, { ROOM, .85f }, { SIZE, .95f } } },
+        { "MEWING: DREAMY WIND CHIMES II", { { EDGE, .18f }, { AIR, .60f }, { WOOD, .12f }, { LIFE, .80f }, { VIB, .50f }, { RATE, 5.6f }, { ROOM, .90f }, { SIZE, 1.0f } } },
+        { "MEWING: DREAMY WIND CHIMES III", { { EDGE, .15f }, { AIR, .65f }, { WOOD, .10f }, { LIFE, .78f }, { VIB, .60f }, { RATE, 4.6f }, { ROOM, .95f }, { SIZE, 1.0f } } },
+        { "MEWING: BATTLE KAT", { { EDGE, .35f }, { AIR, .30f }, { WOOD, .85f }, { WARM, .85f }, { LIFE, .25f }, { VIB, .30f }, { RATE, 3.2f }, { ROOM, .55f }, { SIZE, .70f }, { VOL, 2.0f } } },
+        { "MEWING: HELIUM MEWTWO", { { EDGE, .85f }, { AIR, .50f }, { WOOD, .05f }, { WARM, .10f }, { LIFE, .95f }, { VIB, .85f }, { RATE, 6.6f }, { ROOM, .35f }, { SIZE, .45f } } },
+        { "MEWING: MEWING FLUTE", { { EDGE, .45f }, { AIR, .45f }, { WOOD, .35f }, { WARM, .40f }, { LIFE, .70f }, { GLISS, .75f }, { VIB, .60f }, { RATE, 5.5f }, { ROOM, .55f }, { SIZE, .60f } } },
+        { "MEWING: MEWKODIK", { { EDGE, .70f }, { AIR, .60f }, { WOOD, .15f }, { WARM, .65f }, { LIFE, .85f }, { VIB, .40f }, { RATE, 4.0f }, { ROOM, .95f }, { SIZE, 1.0f }, { VOL, 3.0f } } },
+        { "MEWING: PURRFECTIONS", { { EDGE, .55f }, { AIR, .40f }, { WOOD, .10f }, { WARM, .15f }, { LIFE, .90f }, { VIB, .65f }, { RATE, 6.0f }, { ROOM, .30f }, { SIZE, .40f }, { VOL, 4.0f } } },
+        { "MEWING: HORNGEMS", { { EDGE, .15f }, { AIR, .35f }, { WOOD, .85f }, { WARM, .80f }, { LIFE, .30f }, { VIB, .35f }, { RATE, 3.5f }, { ROOM, .50f }, { SIZE, .65f } } },
+        { "MEWING: FLUTE HORNET", { { EDGE, .85f }, { AIR, .75f }, { WOOD, .20f }, { WARM, .20f }, { LIFE, .80f }, { GLISS, .55f }, { VIB, .90f }, { RATE, 6.8f }, { ROOM, .45f }, { SIZE, .55f } } } };
     return p;
 }
 }
@@ -90,10 +102,4 @@ private:
     void tellScale();
     pm::alive::Players solo; swtd::Tuning tuning; std::atomic<int> finger { -1 }; int fingerNow = -1; scales::Tone tone[128] {}; std::atomic<uint32_t> tones { 0 };
     struct Down { int note = 0; float vel = 0; int ch = 1; };
-    Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1;
-    float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, exprNow = 1, ease = 1; int untilControls = 0;
-    juce::RangedAudioParameter *params[pmp::NPARAM] {}; std::atomic<float> *raw[pmp::NPARAM] {};
-    std::atomic<float> breathShown { 0 }, vibShown { 0 }; std::atomic<int> blocks { 0 }, fingers { -1 };
-    juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeterMaierProcessor)
-};
+    Down held[32]; int
