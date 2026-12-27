@@ -59,8 +59,7 @@ void Control::paint(juce::Graphics &g)
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
     if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 78, SIDE * .5f - 78, 156, 156, 2.5f); }
-    if (!panel.skinImage.isValid()) { if (body.isValid()) exact(g, body, {}, SIDE, 1); return; }   /* classic: the stone */
-    /* skin on: the picture carries the knob body; we only show where it stands */
+    if (!panel.skinImage.isValid()) { if (body.isValid()) exact(g, body, {}, SIDE, 1); return; }
     const auto c = getLocalBounds().toFloat().getCentre();
     const float th = juce::degreesToRadians(225.0f + 270.0f * n);
     juce::Path arc; arc.addCentredArc(c.x, c.y, 70.0f, 70.0f, 0.0f, juce::degreesToRadians(225.0f), th, true);
@@ -186,7 +185,7 @@ void Siku::step(float dt)
 void Siku::paint(juce::Graphics &g)
 {
     const auto clip = g.getClipBounds().toFloat(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
-    if (panel.skinImage.isValid()) {          /* skin on: picture carries pipes + disc; we only add the light */
+    if (panel.skinImage.isValid()) {
         for (int i = 0; i < LAMPS; i++) if (lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
         return;
     }
@@ -248,7 +247,7 @@ std::vector<szoom::Section> Panel::sections()
 void Panel::fit(double s)
 {
     if (std::abs(s - px) < 1e-4) return;
-    px = s; auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; const int w = at(W), h = at(H), cell = at(Control::SIDE);
+    px = s; auto at = [&](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; const int w = at(W), h = at(H), cell = at(Control::SIDE);
     pics::each(3, [&](int i) { if (i == 0) dark = pics::sized("panel_jpg", w, h); else if (i == 1) lit = pics::sized("lit_jpg", w, h); else stones = pics::sized("stones_png", at(11 * CELL), at(3 * CELL)); });
     knobSize = cell; window.fit(dark, lit); mist.fit(s); back = pics::finished(pics::image(dark));
     for (auto *k : controls) { k->drawn = -1; }
@@ -299,42 +298,24 @@ void Panel::hotText(juce::Graphics &g, const juce::String &t, juce::Rectangle<fl
     at->used = ++glowClock; g.setOpacity(level); g.drawImage(at->im, juce::Rectangle<float>((float)at->im.getWidth() / k, (float)at->im.getHeight() / k).withCentre(r.getCentre()));
     g.setColour(INK.interpolatedWith(juce::Colours::white, .30f).withAlpha(level)); g.drawText(t, r, juce::Justification::centred, false);
 }
-    auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
-    if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { g.setColour(INK); g.drawEllipse(SIDE * .5f - 78, SIDE * .5f - 78, 156, 156, 2.5f); }
-    if (!panel.skinImage.isValid()) { if (body.isValid()) exact(g, body, {}, SIDE, 1); return; }   /* classic: the stone */
-    /* skin on: the picture carries the knob body; we only show where it stands */
-    const auto c = getLocalBounds().toFloat().getCentre();
-    const float th = juce::degreesToRadians(225.0f + 270.0f * n);
-    juce::Path arc; arc.addCentredArc(c.x, c.y, 70.0f, 70.0f, 0.0f, juce::degreesToRadians(225.0f), th, true);
-    g.setColour(GLOW.withAlpha(0.85f)); g.strokePath(arc, juce::PathStrokeType(6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour(juce::Colours::white.withAlpha(0.95f));
-    g.drawLine(c.x + 26.0f * std::sin(th), c.y - 26.0f * std::cos(th), c.x + 62.0f * std::sin(th), c.y - 62.0f * std::cos(th), 3.5f);
-}
+void Panel::paint(juce::Graphics &g)
 {
     if (back.isValid()) g.drawImage(back, getLocalBounds().toFloat());
     else g.fillAll(NIGHT);
-
-    if (skinImage.isValid()) {
-        g.drawImage(skinImage, getLocalBounds().toFloat());
-    }
-
-    const auto r = DISPLAY.toFloat(); 
-    g.setGradientFill(juce::ColourGradient(Colour(0xff151107), r.getCentreX(), r.getCentreY(), Colour(0xff080604), r.getX(), r.getY(), true)); 
+    if (skinImage.isValid()) g.drawImage(skinImage, getLocalBounds().toFloat());
+    const auto r = DISPLAY.toFloat();
+    g.setGradientFill(juce::ColourGradient(Colour(0xff151107), r.getCentreX(), r.getCentreY(), Colour(0xff080604), r.getX(), r.getY(), true));
     g.fillRoundedRectangle(r, 6);
-
     const juce::String t = shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : soundName();
-    auto f = font(21, 0.06f); 
-    const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 8; 
-    if (w > room) f = f.withHeight(juce::jmax(12.0f, 21 * room / w)); 
-    g.setFont(f);
-    g.setColour(INK); 
+    auto f = font(21, 0.06f);
+    const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 8;
+    if (w > room) f = f.withHeight(juce::jmax(12.0f, 21 * room / w));
+    g.setFont(f); g.setColour(INK);
     g.drawText(t, NAME, juce::Justification::centred, false);
-
     auto arrow = [&](juce::Rectangle<int> b, int d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(GLOW.withAlpha(0.9f)); g.fillPath(p); };
     arrow(PREV, -1); arrow(NEXT, 1);
-    g.setColour(GLOW.withAlpha(0.8f)); 
-    g.setFont(font(14, 0.06f)); 
-    g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false); 
+    g.setColour(GLOW.withAlpha(0.8f)); g.setFont(font(14, 0.06f));
+    g.drawText(entry.isVisible() ? "OK" : "SAVE", SAVE, juce::Justification::centred, false);
     g.drawRoundedRectangle(SAVE.toFloat().withSizeKeepingCentre(46, 20), 4, 1.0f);
 }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
@@ -385,14 +366,13 @@ void Help::paint(juce::Graphics &g)
     const auto c = getLocalBounds().toFloat().reduced(1.5f); if (isMouseOver()) { g.setColour(GLOW.withAlpha(.30f)); g.fillEllipse(c); }
     g.setColour(WOOL.withAlpha(.92f)); g.drawEllipse(c.reduced(.8f), 1.8f); if (auto *p = dynamic_cast<Panel *>(getParentComponent())) p->write(g, "?", c.getCentre(), 20, 0);
 }
-void Panel::paint(juce::Graphics &g)
+void Cup::paint(juce::Graphics &g)
 {
-    if (back.isValid()) g.drawImage(back, getLocalBounds().toFloat());
-    else g.fillAll(NIGHT);
-
-    if (skinImage.isValid()) {
-        g.drawImage(skinImage, getLocalBounds().toFloat());
-    }
+    const auto c = getLocalBounds().toFloat().reduced(1.5f); if (isMouseOver()) { g.setColour(GLOW.withAlpha(.30f)); g.fillEllipse(c); } g.setColour(WOOL.withAlpha(.92f)); g.drawEllipse(c.reduced(.8f), 1.9f);
+    const float w = c.getWidth() * .54f, h = w * 14 / 16; const auto b = c.withSizeKeepingCentre(w, h).translated(.6f, .6f); const auto tf = juce::AffineTransform::scale(w / 16, h / 14).translated(b.getX(), b.getY()); juce::Path cup, handle;
+    cup.startNewSubPath(1.2f, 3.6f); cup.lineTo(11.8f, 3.6f); cup.lineTo(11.8f, 8.0f); cup.quadraticTo(11.8f, 12.2f, 8.0f, 12.2f); cup.lineTo(5.0f, 12.2f); cup.quadraticTo(1.2f, 12.2f, 1.2f, 8.0f); cup.closeSubPath(); cup.addRoundedRectangle(0.4f, 2.4f, 12.2f, 1.5f, 0.75f);
+    handle.startNewSubPath(12, 4.8f); handle.lineTo(13.2f, 4.8f); handle.quadraticTo(15.0f, 4.8f, 15.0f, 6.4f); handle.quadraticTo(15.0f, 8.1f, 13.2f, 8.1f); handle.lineTo(12, 8.1f); g.fillPath(cup, tf); g.strokePath(handle, juce::PathStrokeType(1.7f * w / 16), tf);
+}
 void Panel::tick(float dt)
 {
     if (const int b = proc.beat(); b != beatSeen) { beatSeen = b; quiet = 0; } else quiet += dt;
@@ -406,10 +386,9 @@ void Panel::timerCallback() { const double now = juce::Time::getMillisecondCount
 PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
 {
     addAndMakeVisible(panel);
-    
     skinButton.setButtonText("SKINS");
     skinButton.setBounds(20, 20, 80, 30);
-        skinButton.onClick = [this]() {
+    skinButton.onClick = [this]() {
         juce::StringArray names;
         for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
         {
@@ -428,7 +407,7 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
             if (r >= 1 && r <= names.size() + 1) panel.setSkin(r - 1);
         });
     };
-
+    addAndMakeVisible(skinButton);
     setResizable(true, true);
     setResizeLimits(Panel::W / 2, Panel::H / 2, Panel::W * 2, Panel::H * 2);
     getConstrainer()->setFixedAspectRatio((double)Panel::W / (double)Panel::H);
