@@ -258,20 +258,25 @@ void Panel::setSkin(int skinIndex)
 {
     currentSkin = skinIndex;
     skinImage = juce::Image();
-    
-    if (skinIndex == 1) {
-        int size = 0;
-        if (const char* data = BinaryData::getNamedResource("skin_brutk_red_panel_jpeg", size))
-            skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
-    } else if (skinIndex == 2) {
-        int size = 0;
-        if (const char* data = BinaryData::getNamedResource("skin_brutk_green_panel_jpeg", size))
-            skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
-    } else if (skinIndex == 3) {
-        int size = 0;
-        if (const char* data = BinaryData::getNamedResource("skin_brutk_rainbow_panel_jpeg", size))
-            skinImage = juce::ImageFileFormat::loadFrom(data, (size_t)size);
-  }
+    if (skinIndex >= 1)
+    {
+        juce::StringArray names;
+        for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+        {
+            const juce::String n(BinaryData::namedResourceList[i]);
+            if (!n.endsWith("_jpg") && !n.endsWith("_jpeg") && !n.endsWith("_png")) continue;
+            if (n == "panel_jpg" || n == "lit_jpg" || n == "stones_png" || n == "knobs_jpg" || n == "knobs_alpha_png" || n == "icon_png" || n == "swtdr34mztag_png" || n == "pokemon_logo_jpeg" || n == "seeds_png" || n.startsWith("who") || n.startsWith("winds")) continue;
+            names.add(n);
+        }
+        names.sortNatural();
+        if (skinIndex <= names.size())
+        {
+            int size = 0;
+            if (const char* d = BinaryData::getNamedResource(names[skinIndex - 1].toRawUTF8(), size))
+                skinImage = juce::ImageFileFormat::loadFrom(d, (size_t)size);
+        }
+    }
+    say(skinIndex == 0 ? "SKIN   CLASSIC" : (skinImage.isValid() ? "SKIN   LOADED" : "SKIN   NOT FOUND - CHECK res/gui"));
     repaint();
 }
 void Panel::write(juce::Graphics &g, const juce::String &t, juce::Point<float> c, float h, float kern, float most) const
@@ -405,18 +410,25 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
     
     skinButton.setButtonText("SKINS");
     skinButton.setBounds(20, 20, 80, 30);
-    skinButton.onClick = [this]() {
+        skinButton.onClick = [this]() {
+        juce::StringArray names;
+        for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+        {
+            const juce::String n(BinaryData::namedResourceList[i]);
+            if (!n.endsWith("_jpg") && !n.endsWith("_jpeg") && !n.endsWith("_png")) continue;
+            if (n == "panel_jpg" || n == "lit_jpg" || n == "stones_png" || n == "knobs_jpg" || n == "knobs_alpha_png" || n == "icon_png" || n == "swtdr34mztag_png" || n == "pokemon_logo_jpeg" || n == "seeds_png" || n.startsWith("who") || n.startsWith("winds")) continue;
+            names.add(n);
+        }
+        names.sortNatural();
         juce::PopupMenu menu;
-        menu.addItem(1, "Classic (No Skin)", true, panel.currentSkin == 0);
-        menu.addItem(2, "BRUTKASTEN Red", true, panel.currentSkin == 1);
-        menu.addItem(3, "BRUTKASTEN Green", true, panel.currentSkin == 2);
-        menu.addItem(4, "BRUTKASTEN Rainbow", true, panel.currentSkin == 3);
-        
-        menu.showMenuAsync(juce::PopupMenu::Options(), [this](int result) {
-            if (result > 0) panel.setSkin(result - 1);
+        menu.addItem(1, "Classic (Original)", true, panel.currentSkin == 0);
+        for (int i = 0; i < names.size(); ++i)
+            menu.addItem(i + 2, names[i], true, panel.currentSkin == i + 1);
+        if (names.isEmpty()) menu.addItem(99, "(no skin pictures in res/gui)", false, false);
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&skinButton), [this, names](int r) {
+            if (r >= 1 && r <= names.size() + 1) panel.setSkin(r - 1);
         });
     };
-    addAndMakeVisible(skinButton);
 
     setResizable(true, true);
     setResizeLimits(Panel::W / 2, Panel::H / 2, Panel::W * 2, Panel::H * 2);
