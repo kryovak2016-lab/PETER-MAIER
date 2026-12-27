@@ -367,7 +367,7 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
     setSize(Panel::W, Panel::H);
     startTimerHz(30);
     ready = true;
-}
+        } 
 PeterMaierEditor::~PeterMaierEditor() { stopTimer(); if (proc.uiScale > 0.1) winsize::remember(proc.uiScale); }
 double PeterMaierEditor::wanted() const
 {
@@ -385,10 +385,9 @@ void PeterMaierEditor::resized()
     const auto b = getLocalBounds();
     panel.setBounds(b);
     panel.fit((double)b.getWidth() / (double)Panel::W);
-    skinOverlay.setBounds(juce::roundToInt((float)b.getWidth() * 0.72f),
-                          juce::roundToInt((float)b.getHeight() * 0.025f),
-                          58, 22);
+    skinOverlay.setBounds(juce::roundToInt((float)b.getWidth() * 0.64f),
+                          juce::roundToInt((float)b.getHeight() * 0.76f),
+                          72, 26);
     skinOverlay.toFront(false);
-    if (card != nullptr)
-        card->setBounds(b);
+    if (card != nullptr) card->setBounds(getLocalBounds());
 }
