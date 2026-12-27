@@ -259,7 +259,11 @@ void Panel::fit(double s)
     if (std::abs(s - px) < 1e-4) return;
     px = s; auto at = [s](double v) { return juce::jmax(1, juce::roundToInt(v * s)); }; const int w = at(W), h = at(H), cell = at(Control::SIDE);
     pics::each(3, [&](int i) { if (i == 0) dark = pics::sized("panel_jpg", w, h); else if (i == 1) lit = pics::sized("lit_jpg", w, h); else stones = pics::sized("stones_png", at(11 * CELL), at(3 * CELL)); });
-    knobSize = cell; window.fit(dark, lit); mist.fit(s); back = pics::finished(pics::image(dark)); for (auto *k : controls) k->drawn = -1; repaint();
+    knobSize = cell; window.fit(dark, lit); mist.fit(s); back = pics::finished(pics::image(dark));
+    const bool hasSkin = (findParentComponentOfClass<PeterMaierEditor>() && findParentComponentOfClass<PeterMaierEditor>()->getSkinImage().isValid());
+    const auto shift = hasSkin ? juce::AffineTransform::translation(0.0f, (float)juce::roundToInt(22.0 * s)) : juce::AffineTransform();
+    for (auto *k : controls) { k->drawn = -1; k->setTransform(shift); }
+    repaint();
 }
 void Panel::write(juce::Graphics &g, const juce::String &t, juce::Point<float> c, float h, float kern, float most) const
 {
