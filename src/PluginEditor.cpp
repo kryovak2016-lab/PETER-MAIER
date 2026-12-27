@@ -321,7 +321,6 @@ void Panel::paint(juce::Graphics &g)
             }
             return;
         }
-        }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
 /* the row: the built-in sounds, then the player's own */
