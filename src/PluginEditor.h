@@ -115,7 +115,7 @@ public:
 private:
     void timerCallback() override;
     void menu(); void done(bool keep);
-    struct Glow { juce::String key; juce::Image im; uint32_t used = 0; };
+    struct Glow { juce::String key; juce::Image im; uint32_t used = 0; }; mutable Glow glows[48]; mutable uint32_t glowClock = 0;
     juce::TextEditor entry; int shown = -1; juce::String seen, note; double noteEnd = 0, last = 0; int beatSeen = -1;
 };
 }
