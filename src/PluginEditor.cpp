@@ -193,6 +193,8 @@ void Siku::step(float dt)
 }
 void Siku::paint(juce::Graphics &g)
 {
+    if (auto* ed = findParentComponentOfClass<PeterMaierEditor>())
+        if (ed->getSkinImage().isValid()) return;
     const auto clip = g.getClipBounds().toFloat(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
     for (int i = 1; i < PIPES; i += 2) if (lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
     for (int i = 0; i < LAMPS; i++) if ((i >= PIPES || !(i & 1)) && lamp[i].shown > .004f && clip.intersects(lamp[i].box)) lamp[i].draw(g, lamp[i].shown);
