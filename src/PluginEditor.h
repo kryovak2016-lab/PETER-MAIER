@@ -66,6 +66,9 @@ public:
     float toneAt(int i) const { return tone[i]; }
     struct Lamp { juce::Image light; juce::Rectangle<float> box; float v = 0, shown = 0; void draw(juce::Graphics &, float level) const; } lamp[LAMPS];
 private:
+juce::TextButton skinsButton { "SKINS" };
+PeterMaierPokemon::SkinSwitcher skinSwitcher;
+juce::Image currentSkinImage;
     void menu();
     void set(int param, int v);
     void light(int i, float to, float dt, float up, float down);
