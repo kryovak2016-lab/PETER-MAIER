@@ -115,7 +115,7 @@ public:
 private:
     void timerCallback() override;
     void menu(); void done(bool keep);
-    struct Glow { juce::String key; juce::Image im; uint32_t used = 0; }; mutable Glow glows[48]; mutable uint32_t glowClock = 0;
+    struct Glow { ju::String key; juce::Image im; uint32_t used = 0; }; mutable Glow glows[48]; mutable uint32_t glowClock = 0;
     juce::TextEditor entry; int shown = -1; juce::String seen, note; double noteEnd = 0, last = 0; int beatSeen = -1;
 };
 }
@@ -127,6 +127,7 @@ public:
     void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff0b0910)); }
     void resized() override;
     void sharp() { stopTimer(); nearBefore = 0; timerCallback(); }
+    const juce::Image& getSkinImage() const noexcept { return skinOverlay.getCurrentImage(); }
     pm_ui::Panel panel;
     szoom::Driver zoom;                      /* (after the panel: gone before it) */
     juce::Component *welcomeCard() const { return card.get(); }
