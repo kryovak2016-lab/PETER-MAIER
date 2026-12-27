@@ -11,15 +11,13 @@
 namespace pmp {
 enum Param { EDGE, AIR, WOOD, WARM, LIFE, GLISS, VIB, RATE, ROOM, SIZE, VOL, MPE, SCALE, BLACK, KIND, ROOT, NPARAM };
 inline bool isSwitch(int p) { return p == MPE || p == SCALE || p == BLACK; }
-constexpr int PIPES = 22, LOW = 55;      /* one pipe for every tone of G major, G3 to G6 */
+constexpr int PIPES = 22, LOW = 55;
 inline int pipeTone(int i) { static const int M[7] = { 0, 2, 4, 5, 7, 9, 11 }; return LOW + M[i % 7] + 12 * (i / 7); }
-/* the pipe a tone is blown on (semitones above the lowest): its own, or the next higher one, tilted */
 inline int pipeOf(int semi) { for (int i = 0; i < PIPES; i++) if (pipeTone(i) - LOW >= semi) return i; return PIPES - 1; }
 inline const char *noteName(int pc) { static const char *const N[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; return N[((pc % 12) + 12) % 12]; }
 juce::String shownAs(int param, float value);
-inline bool ofTheSound(int p) { return p < VOL; }        /* the scale and its root belong to the piece, not to the sound */
+inline bool ofTheSound(int p) { return p < VOL; }
 struct Def { const char *id, *name; float lo, hi, def; const char *unit; };
-/* the start values = INIT = the first listening example, the approved sound (25.12.2026) */
 inline const Def DEF[NPARAM] = {
     { "edge", "EDGE", 0, 1, .50f, "" }, { "air", "AIR", 0, 1, .50f, "" }, { "wood", "WOOD", 0, 1, .22f, "" }, { "warm", "WARM", 0, 1, .40f, "" }, { "life", "LIFE", 0, 1, .50f, "" }, { "gliss", "GLISS", 0, 1, 0, "" },
     { "vib", "VIBRATO", 0, 1, .55f, "" }, { "rate", "RATE", 2.5f, 7, 4.9f, "Hz" }, { "room", "ROOM", 0, 1, .34f, "" }, { "size", "SIZE", 0, 1, .64f, "" }, { "vol", "VOLUME", -30, 12, 0, "dB" },
@@ -30,13 +28,9 @@ inline const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> p {
         { "INIT", { { SCALE, 1 } } },
-        /* a slow line over a valley: much breath, a wide room, a deep vibrato that takes its time */
         { "CONDOR AT DAWN", { { EDGE, .42f }, { AIR, .64f }, { WOOD, .30f }, { WARM, .48f }, { LIFE, .62f }, { GLISS, 0 }, { VIB, .68f }, { RATE, 4.4f }, { ROOM, .48f }, { SIZE, .74f } } },
-        /* the deep pipes, close and round, nearly a hum */
         { "ALTIPLANO", { { EDGE, .30f }, { AIR, .56f }, { WOOD, .40f }, { WARM, .66f }, { LIFE, .40f }, { GLISS, 0 }, { VIB, .38f }, { RATE, 4.1f }, { ROOM, .40f }, { SIZE, .68f } } },
-        /* he stands between two shops and gives everything: bright, near, runs over the pipes into every leap */
         { "PEDESTRIAN ZONE", { { EDGE, .68f }, { AIR, .46f }, { WOOD, .16f }, { WARM, .20f }, { LIFE, .68f }, { GLISS, .42f }, { VIB, .66f }, { RATE, 5.5f }, { ROOM, .24f }, { SIZE, .36f } } },
-        /* ---- MEWING bank: 11 flute presets (added, nothing above changed) ---- */
         { "MEWING: PURRING COLD FROSTING", { { EDGE, .30f }, { AIR, .80f }, { WARM, .70f }, { LIFE, .35f }, { VIB, .70f }, { RATE, 3.6f }, { ROOM, .75f }, { SIZE, .85f } } },
         { "MEWING: DREAMY WIND CHIMES I", { { EDGE, .20f }, { AIR, .55f }, { WOOD, .10f }, { LIFE, .85f }, { VIB, .55f }, { RATE, 5.0f }, { ROOM, .85f }, { SIZE, .95f } } },
         { "MEWING: DREAMY WIND CHIMES II", { { EDGE, .18f }, { AIR, .60f }, { WOOD, .12f }, { LIFE, .80f }, { VIB, .50f }, { RATE, 5.6f }, { ROOM, .90f }, { SIZE, 1.0f } } },
@@ -80,12 +74,12 @@ public:
     void setStateInformation(const void *, int) override;
     juce::RangedAudioParameter *param(int p) const { return params[p]; }
     float value(int p) const { return raw[p]->load(); }
-    uint32_t sounding() const { return tones.load(); }               /* the tones that sound right now, one bit each, C = 0 */
-    int fingered() const { return fingers.load(); }                    /* semitones above the lowest pipe, -1: nobody plays */
-    float breath() const { return breathShown.load(); }                /* how hard he blows, 0 to 1 */
-    float trembling() const { return vibShown.load(); }                /* the vibrato, -1 to 1 */
-    void touch(int pipe) { finger = pipe; }                            /* a click on a pipe blows it as long as the mouse is down; -1: let go */
-    int beat() const { return blocks.load(); }                         /* counts the blocks: a host that stops asking for sound leaves everything else as it was */
+    uint32_t sounding() const { return tones.load(); }
+    int fingered() const { return fingers.load(); }
+    float breath() const { return breathShown.load(); }
+    float trembling() const { return vibShown.load(); }
+    void touch(int pipe) { finger = pipe; }
+    int beat() const { return blocks.load(); }
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
     double uiScale = 0.0;
@@ -96,10 +90,15 @@ private:
     void handle(const juce::MidiMessage &);
     void press(int note, float vel, int ch); void lift(int note);
     void play(int note, float vel, int ch); void stop(int note);
-    /* GLISS: a bound leap runs over the pipes in between */
     void go(int key, float vel, int ch, bool bound); void nextPipe(); void hush(); struct Way { int key; float vel; } way[40]; int nway = 0, iway = 0, wayCh = 1; double wayLeft = 0, wayStep = 0; int sounds = -1;
     void silence(); void hand(); void controls(); void render(float *, float *, int);
     void tellScale();
     pm::alive::Players solo; swtd::Tuning tuning; std::atomic<int> finger { -1 }; int fingerNow = -1; scales::Tone tone[128] {}; std::atomic<uint32_t> tones { 0 };
+    struct Down { int note = 0; float vel = 0; int ch = 1; };
+    Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1;
+    float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, exprNow = 1, ease = 1; int untilControls = 0;
+    juce::RangedAudioParameter *params[pmp::NPARAM] {}; std::atomic<float> *raw[pmp::NPARAM] {};
+    std::atomic<float> breathShown { 0 }, vibShown { 0 }; std::atomic<int> blocks { 0 }, fingers { -1 };
+    juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeterMaierProcessor)
-    };
+};
