@@ -1,7 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (PETER MAIER) */
-/* A siku on Andean cloth: two rows of cane, a woven strap, silver discs round turquoise, a sun disc with the scale.
- * Everything is one rendered picture (tools/design/scene.py); light from inside shows which pipe sounds and what is set, and the breath rises from it. */
 #pragma once
 #include "PluginProcessor.h"
 #include "Pictures.h"
@@ -10,12 +8,10 @@
 #include "SwtdGrip.h"
 #include "SwtdWelcome.h"
 #include "SectionZoom.h"
-#include "PokemonSkinManager.h"
-#include "PokemonSkinLoader.h"
 
 namespace pm_ui {
 class Panel;
-class Control : public juce::Component      /* a knob, and the light under its guard, as far as it is turned */
+class Control : public juce::Component
 {
 public:
     Control(Panel &p, int index, int param);
@@ -33,7 +29,7 @@ private:
     void make(float value);
     Panel &panel; const int index; float start = 0, shade; bool open = false; swtd::Grip grip; juce::Image body; int madeFor = 0;
 };
-class Bead : public juce::Component         /* a switch: a red bead, alight when it is on */
+class Bead : public juce::Component
 {
 public:
     Bead(Panel &p, int param, juce::Rectangle<int> area);
@@ -46,11 +42,11 @@ public:
 private:
     Panel &panel;
 };
-class Siku : public juce::Component        /* the pipes and the sun disc: what is clicked, what is lit */
+class Siku : public juce::Component
 {
 public:
     explicit Siku(Panel &p) : panel(p) {}
-    ~Siku() override;                         /* a pipe that is still blown with the mouse stops with the window */
+    ~Siku() override;
     void paint(juce::Graphics &) override;
     bool hitTest(int x, int y) override { return who({ x, y }) >= 0 || onDisc({ x, y }) != NOWHERE; }
     void mouseMove(const juce::MouseEvent &) override;
@@ -60,10 +56,10 @@ public:
     void mouseUp(const juce::MouseEvent &) override;
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
     void step(float dt);
-    void fit(const pics::Rgb &still, const pics::Rgb &lit);      /* cuts out every light, at the screen's pixels */
-    static int who(juce::Point<int>);        /* the pipe there, 0 = the lowest; -1: none */
+    void fit(const pics::Rgb &still, const pics::Rgb &lit);
+    static int who(juce::Point<int>);
     enum Place { NOWHERE, GLASS, RING }; static Place onDisc(juce::Point<int>, int *root = nullptr);
-    enum { STONES = 3, LAMPS = pmp::PIPES + STONES };      /* first the pipes, then the stones of the switches */
+    enum { STONES = 3, LAMPS = pmp::PIPES + STONES };
     float lampAt(int i) const { return lamp[i].v; }
     float toneAt(int i) const { return tone[i]; }
     struct Lamp { juce::Image light; juce::Rectangle<float> box; float v = 0, shown = 0; void draw(juce::Graphics &, float level) const; } lamp[LAMPS];
@@ -73,7 +69,7 @@ private:
     void light(int i, float to, float dt, float up, float down);
     Panel &panel; int hover = -1, seenDisc = -1; bool blowing = false; float tone[12] {}, toneShown[12] {};
 };
-class Mist : public juce::Component         /* the breath that rises from the pipe; the mouse does not feel it */
+class Mist : public juce::Component
 {
 public:
     Mist() { setInterceptsMouseClicks(false, false); }
@@ -103,13 +99,19 @@ public:
     void show(int p); void say(const juce::String &t, double ms = 1300);
     void tick(float dt);
     juce::Font font(float h, float kern = 0) const { return juce::Font(juce::FontOptions(face)).withPointHeight(h).withExtraKerningFactor(kern); }
-    void hotText(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float height, float kern, float level) const;      /* writing that glows */
-    void write(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float most = 1e6f) const;      /* centred on its capitals */
+    void hotText(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float height, float kern, float level) const;
+    void write(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float most = 1e6f) const;
+    
+    // Skin system
+    int currentSkin = 0;
+    juce::Image skinImage;
+    void setSkin(int skinIndex);
+
     PeterMaierProcessor &proc;
     juce::OwnedArray<Control> controls; juce::OwnedArray<Bead> beads;
     Siku window; Mist mist;
-    float quiet = 0;                                                    /* seconds since the host last asked for sound */
-    bool unseen = false;                                                /* (tests: the breath rises without a window) */
+    float quiet = 0;
+    bool unseen = false;
     Cup kofi; Help help { "peter-maier" };
     juce::Image back; pics::Rgb dark, lit, stones; double px = 0; int knobSize = 0; juce::Typeface::Ptr face;
 private:
@@ -127,15 +129,14 @@ public:
     void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff0b0910)); }
     void resized() override;
     void sharp() { stopTimer(); nearBefore = 0; timerCallback(); }
-    const juce::Image& getSkinImage() const noexcept { return skinOverlay.getCurrentImage(); }
     pm_ui::Panel panel;
-    szoom::Driver zoom;                      /* (after the panel: gone before it) */
+    szoom::Driver zoom;
     juce::Component *welcomeCard() const { return card.get(); }
+    juce::TextButton skinButton;
 private:
     void timerCallback() override;
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card; double nearBefore = 0;
     double wanted() const;
     PeterMaierProcessor &proc; bool ready = false;
-    PeterMaierPokemon::SkinOverlayButton skinOverlay;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeterMaierEditor)
 };
