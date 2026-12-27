@@ -101,5 +101,5 @@ private:
     void silence(); void hand(); void controls(); void render(float *, float *, int);
     void tellScale();
     pm::alive::Players solo; swtd::Tuning tuning; std::atomic<int> finger { -1 }; int fingerNow = -1; scales::Tone tone[128] {}; std::atomic<uint32_t> tones { 0 };
-    struct Down { int note = 0; float vel = 0; int ch = 1; };
-    Down held[32]; int
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeterMaierProcessor)
+    };
