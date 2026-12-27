@@ -73,9 +73,10 @@ void Control::paint(juce::Graphics &g)
     const auto b = getLocalBounds().toFloat().reduced(6.0f);
     if (auto* ed = findParentComponentOfClass<PeterMaierEditor>()) {
         if (ed->getSkinImage().isValid()) {
+            const float val = panel.proc.param(param)->getValue();
             const float startA = juce::MathConstants<float>::pi * 1.25f;
             const float endA   = juce::MathConstants<float>::pi * 2.75f;
-            const float valA   = juce::jmap((float)v, startA, endA);
+            const float valA   = juce::jmap(val, startA, endA);
             juce::Path arc;
             arc.addCentredArc(b.getCentreX(), b.getCentreY(), b.getWidth() * 0.46f, b.getHeight() * 0.46f, 0.0f, startA, valA, true);
             g.setColour(juce::Colour(0xff00e5ff).withAlpha(0.85f));
@@ -87,8 +88,8 @@ void Control::paint(juce::Graphics &g)
             return;
         }
     }
-     if (stones.isValid())
-        g.drawImage(stones, getLocalBounds().toFloat(), juce::RectanglePlacement::centred);
+    if (panel.stones.isValid())
+        g.drawImage(panel.stones, getLocalBounds().toFloat(), juce::RectanglePlacement::centred);
 }
 {
     auto *pr = panel.proc.param(param); const float n = pr->getValue(); if (std::abs(n - drawn) > 1e-5f || madeFor != panel.knobSize) make(n);
@@ -419,6 +420,6 @@ void PeterMaierEditor::resized()
     skinOverlay.setBounds(juce::roundToInt((float)b.getWidth() * 0.64f),
                           juce::roundToInt((float)b.getHeight() * 0.76f),
                           72, 26);
-    skinOverlay.toFront(false);
-    if (card != nullptr) card->setBounds(getLocalBounds());
+   if (panel.stones.isValid())
+        g.drawImage(panel.stones, getLocalBounds().toFloat(), juce::RectanglePlacement::centred);
 }
