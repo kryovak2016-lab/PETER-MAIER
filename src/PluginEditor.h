@@ -3,6 +3,7 @@
 /* A siku on Andean cloth: two rows of cane, a woven strap, silver discs round turquoise, a sun disc with the scale.
  * Everything is one rendered picture (tools/design/scene.py); light from inside shows which pipe sounds and what is set, and the breath rises from it. */
 #pragma once
+#include "PokemonSkinManager.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -10,6 +11,7 @@
 #include "SwtdGrip.h"
 #include "SwtdWelcome.h"
 #include "SectionZoom.h"
+#include "PokemonSkinManager.h"
 
 namespace pm_ui {
 class Panel;
