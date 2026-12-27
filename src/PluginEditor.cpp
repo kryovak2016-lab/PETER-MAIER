@@ -356,6 +356,8 @@ void Panel::tick(float dt)
 void Panel::timerCallback() { const double now = juce::Time::getMillisecondCounterHiRes(); const float dt = last > 0 ? (float)juce::jlimit(0.001, 0.05, (now - last) * 0.001) : 0.016f; last = now; tick(dt); }
 
 PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, INK, NIGHT), proc(p)
+        addAndMakeVisible(skinOverlay);
+skinOverlay.toFront(false);
 {
     addAndMakeVisible(panel); zoom.setSections(Panel::sections());
     setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
@@ -390,6 +392,7 @@ void PeterMaierEditor::timerCallback()      /* also when the window moves to a s
     nearBefore = at; startTimer(150);
 }
 void PeterMaierEditor::resized()
+        kinOverlay.setBounds(juce::roundToInt((float)getWidth() * 0.72f), juce::roundToInt((float)getHeight() * 0.025f), 58, 22);
 {
     const float s = (float)getWidth() / (float)Panel::W; panel.setTopLeftPosition(0, 0); zoom.resized(); if (card != nullptr) card->setBounds(getLocalBounds());
     if (ready) { proc.uiScale = s; startTimer(160); }       /* while it is drawn larger the pictures only stretch */
