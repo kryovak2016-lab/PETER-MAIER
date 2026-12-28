@@ -260,8 +260,7 @@ static juce::StringArray skinPictureNames()
     for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
     {
         const juce::String n(BinaryData::namedResourceList[i]);
-        if (n.startsWith("skin_") && (n.endsWith("_jpg") || n.endsWith("_jpeg") || n.endsWith("_png")))
-            names.add(n);
+                if ((n.startsWith("skin_") || n.startsWithIgnoreCase("MEW")) && (n.endsWith("_jpg") || n.endsWith("_jpeg") || n.endsWith("_png")))
     }
     names.sortNatural();
     return names;
