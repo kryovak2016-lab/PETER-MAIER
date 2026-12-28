@@ -253,14 +253,22 @@ void Panel::fit(double s)
     for (auto *k : controls) { k->drawn = -1; }
     repaint();
 }
-// the skin pictures: only the files named skin_... in res/gui
+// the name shown in the menu: "Platnium_Pika_skin_jpeg" -> "Platnium Pika skin"
+static juce::String prettySkinName(const juce::String& raw)
+{
+    return raw.upToLastOccurrenceOf("_", false, false).replaceCharacter('_', ' ');
+}
+
+// the skin pictures: every picture in res/gui with "skin" in its name
 static juce::StringArray skinPictureNames()
 {
     juce::StringArray names;
     for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
     {
         const juce::String n(BinaryData::namedResourceList[i]);
-                if ((n.startsWith("skin_") || n.startsWithIgnoreCase("MEW")) && (n.endsWith("_jpg") || n.endsWith("_jpeg") || n.endsWith("_png")))
+        const juce::String lower = n.toLowerCase();
+        if (lower.contains("skin") && (lower.endsWith("_jpg") || lower.endsWith("_jpeg") || lower.endsWith("_png")))
+            names.add(n);
     }
     names.sortNatural();
     return names;
@@ -397,7 +405,7 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
         juce::PopupMenu menu;
         menu.addItem(1, "Classic (Original)", true, panel.currentSkin == 0);
         for (int i = 0; i < names.size(); ++i)
-            menu.addItem(i + 2, names[i], true, panel.currentSkin == i + 1);
+            menu.addItem(i + 2, prettySkinName(names[i]), true, panel.currentSkin == i + 1);
         if (names.isEmpty()) menu.addItem(99, "(no skin pictures in res/gui)", false, false);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&skinButton), [this, names](int r) {
             if (r >= 1 && r <= names.size() + 1) panel.setSkin(r - 1);
