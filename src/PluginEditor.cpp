@@ -253,21 +253,26 @@ void Panel::fit(double s)
     for (auto *k : controls) { k->drawn = -1; }
     repaint();
 }
+// the skin pictures: only the files named skin_... in res/gui
+static juce::StringArray skinPictureNames()
+{
+    juce::StringArray names;
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+    {
+        const juce::String n(BinaryData::namedResourceList[i]);
+        if (n.startsWith("skin_") && (n.endsWith("_jpg") || n.endsWith("_jpeg") || n.endsWith("_png")))
+            names.add(n);
+    }
+    names.sortNatural();
+    return names;
+}
 void Panel::setSkin(int skinIndex)
 {
     currentSkin = skinIndex;
     skinImage = juce::Image();
     if (skinIndex >= 1)
     {
-        juce::StringArray names;
-        for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
-        {
-            const juce::String n(BinaryData::namedResourceList[i]);
-            if (!n.endsWith("_jpg") && !n.endsWith("_jpeg") && !n.endsWith("_png")) continue;
-            if (n == "panel_jpg" || n == "lit_jpg" || n == "stones_png" || n == "knobs_jpg" || n == "knobs_alpha_png" || n == "icon_png" || n == "swtdr34mztag_png" || n == "pokemon_logo_jpeg" || n == "seeds_png" || n.startsWith("who") || n.startsWith("winds")) continue;
-            names.add(n);
-        }
-        names.sortNatural();
+        auto names = skinPictureNames();
         if (skinIndex <= names.size())
         {
             int size = 0;
@@ -389,15 +394,7 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
     skinButton.setButtonText("SKINS");
     skinButton.setBounds(20, 20, 80, 30);
     skinButton.onClick = [this]() {
-        juce::StringArray names;
-        for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
-        {
-            const juce::String n(BinaryData::namedResourceList[i]);
-            if (!n.endsWith("_jpg") && !n.endsWith("_jpeg") && !n.endsWith("_png")) continue;
-            if (n == "panel_jpg" || n == "lit_jpg" || n == "stones_png" || n == "knobs_jpg" || n == "knobs_alpha_png" || n == "icon_png" || n == "swtdr34mztag_png" || n == "pokemon_logo_jpeg" || n == "seeds_png" || n.startsWith("who") || n.startsWith("winds")) continue;
-            names.add(n);
-        }
-        names.sortNatural();
+        auto names = skinPictureNames();
         juce::PopupMenu menu;
         menu.addItem(1, "Classic (Original)", true, panel.currentSkin == 0);
         for (int i = 0; i < names.size(); ++i)
